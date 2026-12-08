@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Food Attribute Classification Using a Multi-Scale CNN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root{--cream:#FFFBF5;--coral:#E85D04;--teal:#0F766E;--saffron:#F59E0B;--ink:#35251d;--muted:#786b60;--line:#f0dfcc}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--cream);color:var(--ink);font:14px "DM Sans",sans-serif}
+    button,input,select{font-family:"DM Sans",sans-serif}
+    button{cursor:pointer}
+    button:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+    h1,h2,h3,p{margin-top:0}h1,h2,h3{font-family:"Manrope",sans-serif}
+    .topbar{background:linear-gradient(115deg,#fff0d8,#fffaf1 58%,#ffe2c5);border-bottom:1px solid #f2d4b4}
+    .top-inner{max-width:1200px;margin:auto;padding:30px 28px 24px;display:flex;align-items:center;gap:22px}
+    .mascot{width:82px;height:82px;border-radius:25px;background:#fff;box-shadow:0 10px 25px #a3532a20;display:grid;place-items:center;font-size:49px;transform:rotate(-7deg);flex:none}
+    .eyebrow{color:var(--coral);font-weight:800;font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:8px}
+    h1{font-size:clamp(23px,3vw,36px);line-height:1.18;letter-spacing:-.045em;margin-bottom:9px}
+    .subtitle{color:var(--muted);margin-bottom:0;line-height:1.5}
+    .header-badge{margin-left:auto;white-space:nowrap;background:#fff;border:1px solid #f6d1ad;color:var(--coral);padding:10px 14px;border-radius:999px;font-weight:800;font-size:12px}
+    main{max-width:1200px;margin:auto;padding:25px 28px 55px}
+    .tabs{display:flex;gap:9px;padding:6px;background:#f8eddf;border-radius:16px;width:max-content;max-width:100%;margin-bottom:27px}
+    .tab{border:0;background:transparent;color:#75675b;border-radius:11px;padding:12px 18px;font-weight:800}
+    .tab.active{background:#fff;color:var(--coral);box-shadow:0 3px 12px #7d4d2819}
+    .tab svg{width:16px;height:16px;vertical-align:-3px;margin-right:6px}
+    .section-intro{display:flex;align-items:end;justify-content:space-between;gap:15px;margin-bottom:18px}
+    .section-intro h2{font-size:24px;letter-spacing:-.04em;margin-bottom:5px}
+    .section-intro p{color:var(--muted);margin-bottom:0;line-height:1.5}
+    .step{color:var(--teal);font-weight:800;font-size:11px;letter-spacing:.1em;white-space:nowrap}
+    .workspace{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+    .panel{background:white;border:1px solid var(--line);border-radius:22px;box-shadow:0 12px 32px #8a54200d;padding:24px;min-width:0}
+    .panel-title{display:flex;align-items:center;gap:12px;margin-bottom:19px}
+    .icon-box{width:42px;height:42px;border-radius:13px;background:#fff0dd;display:grid;place-items:center;font-size:23px;flex:none}
+    .panel-title h2{font-size:18px;letter-spacing:-.03em;margin:0 0 3px}.panel-title p{color:var(--muted);font-size:12px;margin:0}
+    .field-label{display:block;font-weight:800;font-size:12px;margin-bottom:9px}
+    .dropzone{min-height:125px;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:5px;border:2px dashed #eec59d;border-radius:15px;background:#fffaf3;padding:18px;cursor:pointer}
+    .dropzone:hover,.dropzone.dragover{background:#fff1df;border-color:var(--coral)}
+    .dropzone svg{width:25px;height:25px;color:var(--coral)}.dropzone span{color:var(--muted);font-size:11px}
+    #image-file{position:absolute;width:1px;height:1px;opacity:0}
+    .or-row{display:flex;gap:12px;align-items:center;color:#a48a71;font-size:10px;font-weight:800;letter-spacing:.12em;margin:18px 0 14px}
+    .or-row:before,.or-row:after{content:"";height:1px;background:var(--line);flex:1}
+    .samples{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:19px}
+    .sample-btn{border:1px solid #efddc9;border-radius:999px;background:#fff;padding:9px 12px;color:#70584b;font-size:11px;font-weight:800}
+    .sample-btn:hover,.sample-btn.active{background:#fff0de;border-color:var(--coral);color:var(--coral)}
+    .sample-btn.nonfood{border-color:#afdcd6;color:var(--teal)}
+    .sample-btn.nonfood.active{background:#e9f7f4}
+    .preview-label{display:flex;justify-content:space-between;gap:10px;margin-bottom:9px}.preview-label .field-label{margin:0}
+    #image-name{color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .preview{height:260px;background:#fff4e9;border:1px solid var(--line);border-radius:15px;overflow:hidden;position:relative;display:grid;place-items:center}
+    .preview img{width:100%;height:100%;object-fit:contain;object-position:center;display:block}
+    .preview-tag{position:absolute;bottom:12px;left:12px;background:#35251de0;color:white;border-radius:7px;padding:6px 9px;font-size:10px;font-weight:800}
+    .nonfood-preview{font-size:78px;text-align:center}.nonfood-preview small{display:block;font-size:13px;color:var(--muted);font-weight:800}
+    .primary{width:100%;border:0;border-radius:11px;background:var(--coral);color:white;font-size:13px;font-weight:800;min-height:46px;margin-top:17px;display:flex;justify-content:center;align-items:center;gap:8px;box-shadow:0 6px 16px #e85d0430}
+    .primary:hover{background:#c94f04}.primary:disabled{opacity:.65;cursor:wait}.primary svg{width:16px;height:16px}
+    .microcopy{font-size:11px;color:var(--muted);line-height:1.5;text-align:center;margin:10px 0 0}
+    .empty-state,.alert-card{border-radius:16px;padding:30px 20px;text-align:center;background:#fff8ed;border:1px solid #f5dfbc}
+    .empty-state .face,.alert-card .face{display:block;font-size:52px;margin-bottom:12px}
+    .empty-state h3,.alert-card h3{font-size:19px;margin-bottom:7px}.empty-state p,.alert-card p{color:var(--muted);line-height:1.6;margin:0}
+    .alert-card{background:#eaf7f4;border-color:#b6dfd8}.alert-card h3{color:var(--teal)}
+    .threshold-box{background:#fff8ee;border:1px solid #f5dfc3;border-radius:13px;padding:15px;margin-bottom:16px}
+    .threshold-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;font-size:12px;margin-bottom:9px}
+    .threshold-head output{background:#ffe6bb;color:#965200;padding:5px 8px;border-radius:7px;white-space:nowrap}
+    input[type=range]{width:100%;accent-color:var(--coral)}
+    .model-note{background:#eaf7f4;border-radius:12px;padding:12px;color:#285b55;line-height:1.6;font-size:12px;margin:0 0 16px}
+    .results-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:9px}.results-head h3{font-size:13px;margin:0}.results-head span{font-size:10px;color:var(--coral);font-weight:800}
+    .attribute{border:1px solid #f1e5d9;border-radius:11px;padding:10px 12px;margin-bottom:8px}
+    .attribute-top{display:flex;justify-content:space-between;align-items:center;gap:9px;margin-bottom:8px}
+    .attribute-name,.attribute-score{font-weight:800;font-size:12px}.attribute-score{display:flex;align-items:center;gap:9px;white-space:nowrap}
+    .detected{font-size:10px;border-radius:6px;padding:4px 6px;background:#e4f5ef;color:var(--teal)}.detected.off{background:#f4f0eb;color:#938679}
+    .track{height:7px;border-radius:20px;background:#f4ede5;overflow:hidden}.fill{height:100%;background:linear-gradient(90deg,var(--coral),var(--saffron));border-radius:20px}
+    .attribute.below .fill{background:#c7b9a9}
+    .notice{min-height:18px;color:var(--muted);font-size:11px;line-height:1.5;margin:13px 0 0}.notice.error{color:#af3d21}.notice.success{color:var(--teal)}
+    [hidden]{display:none!important}
+    .pipeline{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:22px}
+    .pipeline-card{background:#fff;border:1px solid var(--line);border-radius:17px;padding:17px 14px;position:relative;box-shadow:0 8px 20px #8a54200a}
+    .pipeline-card:not(:last-child):after{content:"➜";position:absolute;right:-15px;top:45%;z-index:1;color:var(--coral);font-size:18px;font-weight:900}
+    .pipeline-emoji{font-size:32px;display:block;margin-bottom:11px}.pipeline-card b{display:block;font-family:"Manrope",sans-serif;font-size:13px;margin-bottom:6px}.pipeline-card p{font-size:11px;color:var(--muted);line-height:1.5;margin:0}
+    .history-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:18px}.history-head .panel-title{margin:0}
+    .history-controls{display:flex;gap:8px;flex-wrap:wrap}
+    .history-controls input,.history-controls select{border:1px solid var(--line);background:#fffaf5;color:var(--ink);border-radius:9px;padding:10px;font-size:12px}
+    .history-controls input{width:180px}
+    .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}table{width:100%;border-collapse:collapse;min-width:690px;text-align:left}
+    th{background:#fff5e9;text-transform:uppercase;letter-spacing:.06em;font-size:10px;color:#8a6b52;padding:13px 14px}
+    td{padding:14px;border-top:1px solid #f3e9de;color:#5c4b40;font-size:12px}td:first-child{font-weight:800;color:var(--coral)}
+    .status-pill{display:inline-block;border-radius:99px;padding:5px 9px;background:#e4f5ef;color:var(--teal);font-weight:800;font-size:10px}
+    .status-pill.rejected{background:#fff0dd;color:#ae5500}
+    .empty{padding:34px;text-align:center;color:var(--muted)}.retry{background:none;border:0;color:var(--teal);font-weight:800;text-decoration:underline}
+    .history-foot{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:11px;margin-top:13px}
+    footer{text-align:center;color:#9b8876;font-size:11px;padding:0 15px 30px}
+    @media(max-width:850px){.workspace{grid-template-columns:1fr}.pipeline{grid-template-columns:repeat(2,1fr)}.pipeline-card:after{display:none}.header-badge{display:none}}
+    @media(max-width:560px){main{padding:20px 15px 40px}.top-inner{padding:23px 15px;align-items:flex-start}.mascot{width:54px;height:54px;font-size:33px;border-radius:17px}.panel{padding:18px}.tabs{width:100%}.tab{flex:1;padding:10px 7px;font-size:11px}.section-intro{align-items:start;flex-direction:column}.pipeline{grid-template-columns:1fr}.history-head{align-items:stretch;flex-direction:column}.history-controls input{flex:1;min-width:120px}.history-controls select{flex:1}.history-foot{flex-direction:column}}
+  </style>
+ </head>
+ <body>
+  <header class="topbar canva-header">
+   <div class="top-inner">
+    <div class="mascot" aria-hidden="true">👨‍🍳</div>
+    <div>
+     <p class="eyebrow canva-text">THE LITTLE FOOD LAB · INTERACTIVE DEMO</p>
+     <h1 id="page-title" class="canva-text">Food Attribute Classification Using a Multi-Scale CNN</h1>
+     <p class="subtitle canva-text">A playful look at multi-label food attributes, multi-scale features, and prediction history. 🌶️ 🥗 🍛</p>
+    </div>
+    <span class="header-badge canva-tag">🍽️ Multi-Scale CNN + DB Log</span>
+   </div>
+  </header>
+  <main>
+   <nav class="tabs canva-tabs" aria-label="App pages">
+    <button id="tab-classifier" class="tab active canva-button" type="button" aria-current="page" aria-controls="page-classifier"><i data-lucide="scan-search"></i>1. Attribute Classifier</button> <button id="tab-architecture" class="tab canva-button" type="button" aria-controls="page-architecture"><i data-lucide="layers-3"></i>2. Architecture &amp; DB Log</button>
+   </nav>
+   <div id="page-classifier">
+    <div class="section-intro">
+     <div>
+      <h2 class="canva-text">Live Attribute Classifier 🍲</h2>
+      <p class="canva-text">Pick a tasty sample or upload an image to explore the illustrative prediction flow.</p>
+     </div>
+     <span class="step canva-tag">01 / ANALYZE IMAGE</span>
+    </div>
+    <div class="workspace">
+     <section class="panel canva-panel" aria-labelledby="input-heading">
+      <div class="panel-title">
+       <div class="icon-box" aria-hidden="true">📸</div>
+       <div>
+        <h2 id="input-heading" class="canva-text">Food Image Input</h2>
+        <p class="canva-text">Bring a dish to the table</p>
+       </div>
+      </div>
+      <label class="field-label" for="image-file">Upload food image</label> <label id="dropzone" class="dropzone canva-input" for="image-file" tabindex="0"><i data-lucide="cloud-upload"></i><strong>Click to browse or drag &amp; drop</strong><span>JPG, PNG or WebP · up to 10 MB</span></label> <input id="image-file" type="file" accept="image/jpeg,image/png,image/webp">
+      <div class="or-row canva-divider">OR TRY A QUICK SAMPLE</div>
+      <div class="samples" aria-label="Quick samples">
+       <button class="sample-btn active canva-button" type="button" data-sample="fried" aria-pressed="true">🌶️ Spicy Fried Snack</button> <button class="sample-btn canva-button" type="button" data-sample="curry" aria-pressed="false">🍛 Creamy Curry Bowl</button> <button class="sample-btn canva-button" type="button" data-sample="grilled" aria-pressed="false">🥗 Grilled Herb Plate</button> <button class="sample-btn nonfood canva-button" type="button" data-sample="nonfood" aria-pressed="false">🚗 Test Non-Food Image</button>
+      </div>
+      <div class="preview-label">
+       <span class="field-label">Image preview</span><span id="image-name">spicy-fried-dish.jpg</span>
+      </div>
+      <div class="preview canva-card">
+       <img id="food-preview" class="canva-image" src="https://images.pexels.com/photos/28559530/pexels-photo-28559530.jpeg" alt="Delicious golden fried tofu served with zesty dipping sauce on wooden tray." loading="lazy">
+       <div id="nonfood-preview" class="nonfood-preview" hidden aria-label="Non-food test illustration">
+        🚗<small>Not on the menu!</small>
+       </div>
+       <span id="preview-tag" class="preview-tag canva-tag">SAMPLE IMAGE</span>
+      </div>
+      <button id="predict-button" class="primary canva-button" type="button"><i data-lucide="sparkles"></i>Analyze Food Attributes</button>
+      <p class="microcopy canva-text">Illustrative scores only. Uploaded images are checked by filename keywords, not by a trained vision model.</p>
+     </section>
+     <section class="panel canva-panel" aria-labelledby="prediction-heading">
+      <div class="panel-title">
+       <div class="icon-box" aria-hidden="true">🧑‍🍳</div>
+       <div>
+        <h2 id="prediction-heading" class="canva-text">Attribute Predictions</h2>
+        <p class="canva-text">One dish can have more than one attribute</p>
+       </div>
+      </div>
+      <div id="results-empty" class="empty-state canva-card">
+       <span class="face" aria-hidden="true">🍽️</span>
+       <h3>Ready when you are!</h3>
+       <p>Choose an image and press Analyze Food Attributes to see what’s on the menu.</p>
+      </div>
+      <div id="results-alert" class="alert-card canva-card" hidden role="alert">
+       <span class="face" aria-hidden="true">🥕</span>
+       <h3>Not a Food Image Detected!</h3>
+       <p>This demo’s food check did not recognize the image as a dish. The Multi-Scale CNN concept only classifies food images. Please upload a food dish photo with a descriptive filename, such as <strong>curry-dish.jpg</strong>.</p>
+      </div>
+      <div id="results-valid" hidden>
+       <div class="threshold-box canva-panel">
+        <div class="threshold-head">
+         <label for="threshold">Detection threshold</label><output id="threshold-value" for="threshold">Threshold: 0.50</output>
+        </div>
+        <input id="threshold" class="canva-input" type="range" min="0" max="100" value="50" step="1">
+       </div>
+       <p class="model-note canva-text">🔎 Multi-scale idea: local spice and crust textures meet the overall plating context. Independent sigmoid outputs allow multiple attributes at once.</p>
+       <div class="results-head">
+        <h3 class="canva-text">Confidence by attribute</h3>
+        <span id="result-mode">ILLUSTRATIVE SCORES</span>
+       </div>
+       <div id="attribute-results" class="canva-list" aria-live="polite"></div>
+      </div>
+      <p id="prediction-status" class="notice canva-text" role="status">Choose a sample or upload an image to begin.</p>
+     </section>
+    </div>
+   </div>
+   <div id="page-architecture" hidden>
+    <div class="section-intro">
+     <div>
+      <h2 class="canva-text">Multi-Scale Pipeline &amp; Database Log 🧪</h2>
+      <p class="canva-text">Follow the project concept from a balanced dataset to a saved result.</p>
+     </div>
+     <span class="step canva-tag">02 / EXPLORE THE FLOW</span>
+    </div>
+    <section class="pipeline canva-section" aria-label="Five pipeline stages">
+     <div class="pipeline-card canva-card">
+      <span class="pipeline-emoji" aria-hidden="true">🧺</span><b>70 / 15 / 15 Data Split</b>
+      <p>Training, validation, and test sets keep evaluation organized.</p>
+     </div>
+     <div class="pipeline-card canva-card">
+      <span class="pipeline-emoji" aria-hidden="true">🧼</span><b>Preprocessing</b>
+      <p>Resize, normalize, and prepare food images for learning.</p>
+     </div>
+     <div class="pipeline-card canva-card">
+      <span class="pipeline-emoji" aria-hidden="true">🌶️</span><b>Multi-Scale CNN</b>
+      <p>1×1, 3×3, and 5×5 branches look at different feature scales.</p>
+     </div>
+     <div class="pipeline-card canva-card">
+      <span class="pipeline-emoji" aria-hidden="true">🥣</span><b>Fusion &amp; Sigmoid</b>
+      <p>Combine features and score each attribute independently.</p>
+     </div>
+     <div class="pipeline-card canva-card">
+      <span class="pipeline-emoji" aria-hidden="true">📒</span><b>Database Log</b>
+      <p>Record demo food results and rejected image alerts.</p>
+     </div>
+    </section>
+    <section class="panel canva-section" aria-labelledby="history-heading">
+     <div class="history-head">
+      <div class="panel-title">
+       <div class="icon-box" aria-hidden="true">📒</div>
+       <div>
+        <h2 id="history-heading" class="canva-text">Prediction History (Database Log)</h2>
+        <p class="canva-text">Saved demo runs in a Canva Sheet</p>
+       </div>
+      </div>
+      <div class="history-controls">
+       <label class="field-label" for="history-filter" style="position:absolute;clip:rect(0 0 0 0);width:1px;height:1px;overflow:hidden">Filter prediction status</label> <select id="history-filter" class="canva-dropdown"><option value="all">All</option><option value="food">Food Only</option><option value="rejected">Non-Food Alerts</option></select> <label class="field-label" for="history-search" style="position:absolute;clip:rect(0 0 0 0);width:1px;height:1px;overflow:hidden">Search prediction history</label> <input id="history-search" class="canva-input" type="search" placeholder="Search history…">
+      </div>
+     </div>
+     <div class="table-wrap canva-table">
+      <table>
+       <thead>
+        <tr>
+         <th scope="col">ID</th>
+         <th scope="col">Image Name</th>
+         <th scope="col">Status</th>
+         <th scope="col">Detected Attributes</th>
+         <th scope="col">Timestamp</th>
+        </tr>
+       </thead>
+       <tbody id="history-body">
+        <tr>
+         <td colspan="5" class="empty">Loading saved predictions…</td>
+        </tr>
+       </tbody>
+      </table>
+     </div>
+     <div class="history-foot">
+      <span id="record-count">Loading log…</span><span>Illustrative demo · filename-based food check</span>
+     </div>
+    </section>
+   </div>
+  </main>
+  <footer class="canva-footer">MADE FOR CURIOUS FOOD MINDS · ILLUSTRATIVE INFERENCE INTERFACE</footer>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script>
+    const attributes=["Spicy","Fried","Savory","Sweet","Grilled","Vegetarian"];
+    const samples={
+      fried:{name:"spicy-fried-dish.jpg",image:"https://images.pexels.com/photos/28559530/pexels-photo-28559530.jpeg",alt:"Delicious golden fried tofu served with zesty dipping sauce on wooden tray.",scores:[91,84,88,18,42,93]},
+      curry:{name:"creamy-curry.jpg",image:"https://images.pexels.com/photos/11115801/pexels-photo-11115801.jpeg",alt:"Top view of creamy Indian paneer curry with spices.",scores:[57,12,94,21,8,89]},
+      grilled:{name:"grilled-platter.jpg",image:"https://images.pexels.com/photos/33451420/pexels-photo-33451420.jpeg",alt:"Grilled barbecue platter with charred tomatoes, green peppers, and assorted meats.",scores:[48,18,96,9,95,13]}
+    };
+    const foodPattern=/(food|dish|meal|curry|pizza|burger|snack|fruit|spice|chili|chilli|bowl|plate|pasta|salad|bread|rice|soup|cake|dessert|vegetable|veggie|tofu|chicken|fish|grill|fried|sandwich|taco|noodle|sushi|steak|egg|cheese|herb|cookie|salmon|shrimp|apple|banana|berry|tomato|potato|bean|lentil|breakfast|lunch|dinner)/i;
+    const nonFoodPattern=/(non.?food|car|selfie|landscape|portrait|vehicle|mountain|building|random|object|dog|cat|street|flower|computer|phone)/i;
+    const $=id=>document.getElementById(id);
+    const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+    let current="fried",uploadedName="",objectUrl=null,backendRecords=[],sdkReady=false,loaded=false,loadTimer;
+    let analyzed=false;
+    function isFood(){return current!=="nonfood"&&(current!=="upload"||(!nonFoodPattern.test(uploadedName)&&foodPattern.test(uploadedName)));}
+    function scores(){return current==="upload"?[63,37,78,24,46,52]:samples[current].scores;}
+    function threshold(){return Number($("threshold").value);}
+    function setStatus(text,type=""){$("prediction-status").textContent=text;$("prediction-status").className="notice canva-text "+type;}
+    function renderAttributes(){
+      if(!analyzed||!isFood())return;
+      const t=threshold();$("threshold-value").textContent="Threshold: "+(t/100).toFixed(2);
+      $("attribute-results").innerHTML=attributes.map((name,i)=>{
+        const score=scores()[i],active=score>=t;
+        return `<div class="attribute canva-card ${active?"":"below"}"><div class="attribute-top"><span class="attribute-name">${["🌶️","🍤","🍲","🍯","🔥","🥬"][i]} ${name}</span><span class="attribute-score"><span class="detected canva-tag ${active?"":"off"}">${active?"Detected":"Below threshold"}</span>${score}%</span></div><div class="track canva-progress" role="meter" aria-label="${name} confidence" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${score}"><div class="fill" style="width:${score}%"></div></div></div>`;
+      }).join("");
+    }
+    function showResult(){
+      $("results-empty").hidden=analyzed;
+      $("results-alert").hidden=!analyzed||isFood();
+      $("results-valid").hidden=!analyzed||!isFood();
+      if(analyzed&&isFood())renderAttributes();
+    }
+    function resetResult(){analyzed=false;showResult();setStatus("Selection ready. Analyze to see a demo result.");}
+    function selectSample(key){
+      current=key;uploadedName="";
+      if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}
+      const item=samples[key];
+      $("food-preview").hidden=key==="nonfood";$("nonfood-preview").hidden=key!=="nonfood";
+      if(item){$("food-preview").src=item.image;$("food-preview").alt=item.alt;}
+      $("image-name").textContent=item?item.name:"non-food-test-image.jpg";
+      $("preview-tag").textContent=key==="nonfood"?"NON-FOOD TEST":"SAMPLE IMAGE";
+      document.querySelectorAll(".sample-btn").forEach(btn=>{const active=btn.dataset.sample===key;btn.classList.toggle("active",active);btn.setAttribute("aria-pressed",String(active));});
+      resetResult();
+    }
+    function handleFile(file){
+      if(!file)return;
+      if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>10*1024*1024){setStatus("Choose a JPG, PNG, or WebP image under 10 MB.","error");return;}
+      if(objectUrl)URL.revokeObjectURL(objectUrl);
+      objectUrl=URL.createObjectURL(file);current="upload";uploadedName=file.name;
+      $("food-preview").src=objectUrl;$("food-preview").alt="Uploaded image preview: "+file.name;
+      $("food-preview").hidden=false;$("nonfood-preview").hidden=true;
+      $("image-name").textContent=file.name;$("preview-tag").textContent="UPLOADED IMAGE";
+      document.querySelectorAll(".sample-btn").forEach(btn=>{btn.classList.remove("active");btn.setAttribute("aria-pressed","false");});
+      resetResult();
+    }
+    function isRejectedRecord(r){return String(r.detected_attributes||"").startsWith("Rejected:");}
+    function renderHistory(){
+      if(!loaded)return;
+      const q=$("history-search").value.trim().toLowerCase(),filter=$("history-filter").value;
+      const filtered=[...backendRecords].sort((a,b)=>String(b.timestamp||"").localeCompare(String(a.timestamp||""))).filter(r=>{
+        const rejected=isRejectedRecord(r);
+        return (filter==="all"||(filter==="rejected"&&rejected)||(filter==="food"&&!rejected))&&[r.prediction_id,r.image_name,r.detected_attributes].some(v=>String(v||"").toLowerCase().includes(q));
+      });
+      $("record-count").textContent=`${backendRecords.length} saved prediction${backendRecords.length===1?"":"s"}${backendRecords.length>=900?" · nearing 999-record limit":""}`;
+      if(!filtered.length){$("history-body").innerHTML='<tr><td colspan="5" class="empty">No matching predictions yet. Analyze an image to add a log entry.</td></tr>';return;}
+      $("history-body").innerHTML=filtered.map(r=>{
+        const rejected=isRejectedRecord(r),time=r.timestamp?new Date(r.timestamp):null;
+        return `<tr data-record-id="${escapeHtml(r.__backendId)}"><td>${escapeHtml(r.prediction_id)}</td><td>${escapeHtml(r.image_name)}</td><td><span class="status-pill ${rejected?"rejected":""}">${rejected?"Rejected":"Food"}</span></td><td>${rejected?"—":escapeHtml(r.detected_attributes||"None above threshold")}</td><td>${escapeHtml(time&&!isNaN(time)?time.toLocaleString():"—")}</td></tr>`;
+      }).join("");
+    }
+    function loadError(message){
+      loaded=false;sdkReady=false;
+      $("history-body").innerHTML=`<tr><td colspan="5" class="empty">${escapeHtml(message)} <button id="retry-load" type="button" class="retry canva-button">Retry</button></td></tr>`;
+      $("record-count").textContent="Log unavailable";
+      $("retry-load").addEventListener("click",initializeData);
+    }
+    const handler={onDataChanged(data){clearTimeout(loadTimer);backendRecords=data;loaded=true;sdkReady=true;renderHistory();}};
+    async function initializeData(){
+      clearTimeout(loadTimer);$("history-body").innerHTML='<tr><td colspan="5" class="empty">Loading saved predictions…</td></tr>';
+      loadTimer=setTimeout(()=>loadError("Could not load saved predictions."),8000);
+      try{const result=await window.dataSdk.init(handler);if(!result.isOk){clearTimeout(loadTimer);loadError("Could not initialize saved predictions.");}}
+      catch(e){clearTimeout(loadTimer);loadError("Could not initialize saved predictions.");}
+    }
+    async function predict(event){
+      analyzed=true;showResult();
+      const food=isFood();
+      if(!sdkReady){setStatus(food?"Demo scores shown, but the log is unavailable. Retry loading it on page 2.":"Non-food image rejected. The log is unavailable; retry loading it on page 2.","error");return;}
+      if(backendRecords.length>=999){setStatus("The prediction log has reached its 999-record limit.","error");return;}
+      const values=food?scores():[],detected=food?attributes.filter((_,i)=>values[i]>=threshold()):[];
+      const record={prediction_id:"PR-"+Date.now().toString(36).toUpperCase(),image_name:current==="upload"?uploadedName:current==="nonfood"?"non-food-test-image.jpg":samples[current].name,detected_attributes:food?(detected.join(", ")||"None above threshold"):"Rejected: non-food image",top_score:food?Math.max(...values):0,timestamp:new Date().toISOString()};
+      const button=event.currentTarget;button.disabled=true;button.innerHTML='<i data-lucide="loader-circle"></i>Saving to log…';lucide.createIcons();
+      try{
+        const result=await window.dataSdk.create(record);
+        if(!result.isOk)setStatus("Could not confirm the save. Check the log before trying again.","error");
+        else setStatus(food?"Illustrative food result saved to the database log.":"Non-food image rejected and alert saved to the database log.","success");
+      }catch(e){setStatus("Could not confirm the save. Check the log before trying again.","error");}
+      finally{button.disabled=false;button.innerHTML='<i data-lucide="sparkles"></i>Analyze Food Attributes';lucide.createIcons();}
+    }
+    function switchPage(page){
+      const classifier=page==="classifier";
+      $("page-classifier").hidden=!classifier;$("page-architecture").hidden=classifier;
+      for(const [id,active] of [["tab-classifier",classifier],["tab-architecture",!classifier]]){
+        const tab=$(id);tab.classList.toggle("active",active);
+        if(active)tab.setAttribute("aria-current","page");else tab.removeAttribute("aria-current");
+      }
+    }
+    $("tab-classifier").addEventListener("click",()=>switchPage("classifier"));
+    $("tab-architecture").addEventListener("click",()=>switchPage("architecture"));
+    document.querySelectorAll(".sample-btn").forEach(btn=>btn.addEventListener("click",()=>selectSample(btn.dataset.sample)));
+    $("image-file").addEventListener("change",e=>handleFile(e.target.files[0]));
+    $("dropzone").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();$("image-file").click();}});
+    ["dragenter","dragover"].forEach(name=>$("dropzone").addEventListener(name,e=>{e.preventDefault();$("dropzone").classList.add("dragover");}));
+    ["dragleave","drop"].forEach(name=>$("dropzone").addEventListener(name,e=>{e.preventDefault();$("dropzone").classList.remove("dragover");}));
+    $("dropzone").addEventListener("drop",e=>handleFile(e.dataTransfer.files[0]));
+    $("threshold").addEventListener("input",renderAttributes);
+    $("history-search").addEventListener("input",renderHistory);
+    $("history-filter").addEventListener("change",renderHistory);
+    $("predict-button").addEventListener("click",predict);
+    lucide.createIcons();initializeData();
+  </script>
+ </body>
+</html>
