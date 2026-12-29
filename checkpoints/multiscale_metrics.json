@@ -1,0 +1,91 @@
+{
+  "val_loss": 0.6726,
+  "cuisine_top1": 86.69,
+  "cuisine_top5": 99.32,
+  "cuisine_macro_f1": 0.8615,
+  "cuisine_per_class_f1": {
+    "American": {
+      "precision": 0.8459,
+      "recall": 0.8951,
+      "f1": 0.8698,
+      "support": 5500
+    },
+    "Italian": {
+      "precision": 0.8319,
+      "recall": 0.8552,
+      "f1": 0.8434,
+      "support": 3750
+    },
+    "French": {
+      "precision": 0.856,
+      "recall": 0.8115,
+      "f1": 0.8331,
+      "support": 3750
+    },
+    "Asian": {
+      "precision": 0.9382,
+      "recall": 0.9002,
+      "f1": 0.9188,
+      "support": 4250
+    },
+    "Mexican_Latin": {
+      "precision": 0.8104,
+      "recall": 0.9,
+      "f1": 0.8529,
+      "support": 2000
+    },
+    "Indian_MiddleEastern": {
+      "precision": 0.8472,
+      "recall": 0.7896,
+      "f1": 0.8174,
+      "support": 1250
+    },
+    "Mediterranean_European": {
+      "precision": 0.9108,
+      "recall": 0.8328,
+      "f1": 0.87,
+      "support": 1250
+    },
+    "Dessert_Bakery": {
+      "precision": 0.8975,
+      "recall": 0.8751,
+      "f1": 0.8862,
+      "support": 3500
+    }
+  },
+  "flavour_top1": 90.39,
+  "flavour_top5": 100.0,
+  "flavour_macro_f1": 0.8883,
+  "flavour_per_class_f1": {
+    "Savory_Umami": {
+      "precision": 0.901,
+      "recall": 0.9325,
+      "f1": 0.9164,
+      "support": 10750
+    },
+    "Sweet": {
+      "precision": 0.9576,
+      "recall": 0.9384,
+      "f1": 0.9479,
+      "support": 5750
+    },
+    "Spicy": {
+      "precision": 0.8583,
+      "recall": 0.8295,
+      "f1": 0.8436,
+      "support": 2000
+    },
+    "Tangy_Sour": {
+      "precision": 0.8843,
+      "recall": 0.8698,
+      "f1": 0.877,
+      "support": 2250
+    },
+    "Rich_Creamy": {
+      "precision": 0.8722,
+      "recall": 0.8418,
+      "f1": 0.8567,
+      "support": 4500
+    }
+  }
+}
