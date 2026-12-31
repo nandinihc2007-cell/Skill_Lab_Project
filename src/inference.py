@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 from functools import lru_cache
 from io import BytesIO
 import os
+from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
@@ -10,6 +11,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 import torch
 import torch.nn as nn
 import torchvision.transforms as T
+import yaml
 
 # Configuration defaults (can later be overridden via config.yaml)
 MAX_FILE_BYTES: int = 10 * 1024 * 1024  # 10 MB limit -> 413 if exceeded
@@ -117,6 +119,15 @@ class _FallbackClassifier(nn.Module):
         }
 
 
+def _load_config(config_path: str = "config.yaml") -> Dict[str, Any]:
+    """Load project configuration from config.yaml if present."""
+    path = Path(config_path)
+    if not path.exists():
+        return {}
+    with path.open("r", encoding="utf-8") as file:
+        return yaml.safe_load(file) or {}
+
+
 @lru_cache(maxsize=1)
 def load_model_cached() -> Tuple[nn.Module, str]:
     """
@@ -130,11 +141,8 @@ def load_model_cached() -> Tuple[nn.Module, str]:
         from src import model as model_mod  # type: ignore
 
         if hasattr(model_mod, "FoodAttributeClassifier"):
-            model = model_mod.FoodAttributeClassifier(
-                num_dishes=len(labels["dishes"]),
-                num_cuisines=len(labels["cuisines"]),
-                num_flavours=len(labels["flavours"]),
-            )
+            config = _load_config("config.yaml")
+            model = model_mod.FoodAttributeClassifier(config)
             ckpt_path = os.getenv("MODEL_CHECKPOINT", "")
             if ckpt_path and os.path.exists(ckpt_path):
                 state = torch.load(ckpt_path, map_location=device)
@@ -265,10 +273,14 @@ async def predict(file: UploadFile = File(...)) -> JSONResponse:
     with torch.inference_mode():
         outputs = model(tensor)
 
+    dish_logits: torch.Tensor | None
     if isinstance(outputs, dict):
         dish_logits = outputs.get("dish")
         cuisine_logits = outputs.get("cuisine")
         flavour_logits = outputs.get("flavour")
+    elif isinstance(outputs, (tuple, list)) and len(outputs) == 2:
+        dish_logits = None
+        cuisine_logits, flavour_logits = outputs
     elif isinstance(outputs, (tuple, list)) and len(outputs) >= 3:
         dish_logits, cuisine_logits, flavour_logits = outputs[0], outputs[1], outputs[2]
     else:
@@ -279,7 +291,11 @@ async def predict(file: UploadFile = File(...)) -> JSONResponse:
     result = {
         "filename": file.filename,
         "model_type": model_name,
-        "top_dish": _format_top_predictions(dish_logits, labels["dishes"], top_k=3),
+        "top_dish": (
+            _format_top_predictions(dish_logits, labels["dishes"], top_k=3)
+            if dish_logits is not None
+            else []
+        ),
         "top_cuisines": _format_top_predictions(cuisine_logits, labels["cuisines"], top_k=2),
         "top_flavours": _format_top_predictions(flavour_logits, labels["flavours"], top_k=2),
     }
