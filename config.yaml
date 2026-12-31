@@ -1,0 +1,27 @@
+# Project configuration for Food Attribute Classification.
+# Run commands from the repository root so paths resolve correctly.
+
+data:
+  root: "./data"
+  download: true
+  image_size: 224
+  num_workers: 2
+
+sampling:
+  # 1 = use every image. Increase to 2, 3, ... only for quick experiments.
+  stride: 1
+  offset: 0
+
+model:
+  backbone: "resnet50"
+  num_cuisines: 8
+  num_flavours: 5
+  multi_scale:
+    enabled: true
+
+training:
+  epochs: 10
+  batch_size: 32
+  learning_rate: 0.0001
+  weight_decay: 0.0001
+  checkpoint_dir: "./checkpoints"
