@@ -1,25 +1,25 @@
 data:
   root: ./data
   image_size: 224
-  num_workers: 2
-  download: false
-
+  num_workers: 0
+  download: true
 sampling:
   stride: 50
   offset: 0
-
 training:
   batch_size: 32
-  epochs: 5
+  epochs: 2
   learning_rate: 0.0003
   weight_decay: 0.01
   checkpoint_dir: ./checkpoints
-
 model:
   backbone: resnet50
   pretrained: true
   dropout: 0.3
   multi_scale:
     enabled: true
-    branches: [1, 3, 5]
+    branches:
+    - 1
+    - 3
+    - 5
     proj_channels: 256
