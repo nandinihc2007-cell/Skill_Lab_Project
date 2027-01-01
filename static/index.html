@@ -1,14 +1,15 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
  <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Food Attribute Classification Using a Multi-Scale CNN</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
-  <style>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>Food Attribute Classification Using a Multi-Scale CNN</title>
+ <link rel="icon" type="image/jpeg" href="/static/icon.jpg">
+ <link rel="preconnect" href="https://fonts.googleapis.com">
+ <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+ <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+ <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
+ <style>
     :root{--cream:#FFFBF5;--coral:#E85D04;--teal:#0F766E;--saffron:#F59E0B;--ink:#35251d;--muted:#786b60;--line:#f0dfcc}
     *{box-sizing:border-box}
     body{margin:0;background:var(--cream);color:var(--ink);font:14px "DM Sans",sans-serif}
@@ -18,7 +19,8 @@
     h1,h2,h3,p{margin-top:0}h1,h2,h3{font-family:"Manrope",sans-serif}
     .topbar{background:linear-gradient(115deg,#fff0d8,#fffaf1 58%,#ffe2c5);border-bottom:1px solid #f2d4b4}
     .top-inner{max-width:1200px;margin:auto;padding:30px 28px 24px;display:flex;align-items:center;gap:22px}
-    .mascot{width:82px;height:82px;border-radius:25px;background:#fff;box-shadow:0 10px 25px #a3532a20;display:grid;place-items:center;font-size:49px;transform:rotate(-7deg);flex:none}
+    .mascot{width:82px;height:82px;border-radius:25px;background:#fff;box-shadow:0 10px 25px #a3532a20;display:grid;place-items:center;overflow:hidden;transform:rotate(-7deg);flex:none}
+    .mascot img{width:100%;height:100%;object-fit:cover;display:block}
     .eyebrow{color:var(--coral);font-weight:800;font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:8px}
     h1{font-size:clamp(23px,3vw,36px);line-height:1.18;letter-spacing:-.045em;margin-bottom:9px}
     .subtitle{color:var(--muted);margin-bottom:0;line-height:1.5}
@@ -35,7 +37,8 @@
     .workspace{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
     .panel{background:white;border:1px solid var(--line);border-radius:22px;box-shadow:0 12px 32px #8a54200d;padding:24px;min-width:0}
     .panel-title{display:flex;align-items:center;gap:12px;margin-bottom:19px}
-    .icon-box{width:42px;height:42px;border-radius:13px;background:#fff0dd;display:grid;place-items:center;font-size:23px;flex:none}
+    .icon-box{width:42px;height:42px;border-radius:13px;background:#fff0dd;display:grid;place-items:center;font-size:22px;flex:none;overflow:hidden}
+    .panel-title > div:last-child{min-width:0}
     .panel-title h2{font-size:18px;letter-spacing:-.03em;margin:0 0 3px}.panel-title p{color:var(--muted);font-size:12px;margin:0}
     .field-label{display:block;font-weight:800;font-size:12px;margin-bottom:9px}
     .dropzone{min-height:125px;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:5px;border:2px dashed #eec59d;border-radius:15px;background:#fffaf3;padding:18px;cursor:pointer}
@@ -51,8 +54,8 @@
     .sample-btn.nonfood.active{background:#e9f7f4}
     .preview-label{display:flex;justify-content:space-between;gap:10px;margin-bottom:9px}.preview-label .field-label{margin:0}
     #image-name{color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .preview{height:260px;background:#fff4e9;border:1px solid var(--line);border-radius:15px;overflow:hidden;position:relative;display:grid;place-items:center}
-    .preview img{width:100%;height:100%;object-fit:contain;object-position:center;display:block}
+    .preview{height:340px;background:#140f0c;border:1px solid var(--line);border-radius:15px;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;padding:10px}
+    .preview img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;object-position:center;display:block;position:static}
     .preview-tag{position:absolute;bottom:12px;left:12px;background:#35251de0;color:white;border-radius:7px;padding:6px 9px;font-size:10px;font-weight:800}
     .nonfood-preview{font-size:78px;text-align:center}.nonfood-preview small{display:block;font-size:13px;color:var(--muted);font-weight:800}
     .primary{width:100%;border:0;border-radius:11px;background:var(--coral);color:white;font-size:13px;font-weight:800;min-height:46px;margin-top:17px;display:flex;justify-content:center;align-items:center;gap:8px;box-shadow:0 6px 16px #e85d0430}
@@ -78,7 +81,7 @@
     [hidden]{display:none!important}
     .pipeline{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:22px}
     .pipeline-card{background:#fff;border:1px solid var(--line);border-radius:17px;padding:17px 14px;position:relative;box-shadow:0 8px 20px #8a54200a}
-    .pipeline-card:not(:last-child):after{content:"➜";position:absolute;right:-15px;top:45%;z-index:1;color:var(--coral);font-size:18px;font-weight:900}
+    .pipeline-card:not(:last-child):after{content:"\279C";position:absolute;right:-15px;top:45%;z-index:1;color:var(--coral);font-size:18px;font-weight:900}
     .pipeline-emoji{font-size:32px;display:block;margin-bottom:11px}.pipeline-card b{display:block;font-family:"Manrope",sans-serif;font-size:13px;margin-bottom:6px}.pipeline-card p{font-size:11px;color:var(--muted);line-height:1.5;margin:0}
     .history-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:18px}.history-head .panel-title{margin:0}
     .history-controls{display:flex;gap:8px;flex-wrap:wrap}
@@ -93,164 +96,167 @@
     .history-foot{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:11px;margin-top:13px}
     footer{text-align:center;color:#9b8876;font-size:11px;padding:0 15px 30px}
     @media(max-width:850px){.workspace{grid-template-columns:1fr}.pipeline{grid-template-columns:repeat(2,1fr)}.pipeline-card:after{display:none}.header-badge{display:none}}
-    @media(max-width:560px){main{padding:20px 15px 40px}.top-inner{padding:23px 15px;align-items:flex-start}.mascot{width:54px;height:54px;font-size:33px;border-radius:17px}.panel{padding:18px}.tabs{width:100%}.tab{flex:1;padding:10px 7px;font-size:11px}.section-intro{align-items:start;flex-direction:column}.pipeline{grid-template-columns:1fr}.history-head{align-items:stretch;flex-direction:column}.history-controls input{flex:1;min-width:120px}.history-controls select{flex:1}.history-foot{flex-direction:column}}
-  </style>
+    @media(max-width:560px){main{padding:20px 15px 40px}.top-inner{padding:23px 15px;align-items:flex-start}.mascot{width:54px;height:54px;border-radius:17px}.panel{padding:18px}.tabs{width:100%}.tab{flex:1;padding:10px 7px;font-size:11px}.section-intro{align-items:start;flex-direction:column}.pipeline{grid-template-columns:1fr}.history-head{align-items:stretch;flex-direction:column}.history-controls input{flex:1;min-width:120px}.history-controls select{flex:1}.history-foot{flex-direction:column}}
+ 
+ .preview{height:340px}
+ .preview img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;object-position:center;display:block;position:static}
+ </style>
  </head>
  <body>
-  <header class="topbar canva-header">
-   <div class="top-inner">
-    <div class="mascot" aria-hidden="true">👨‍🍳</div>
-    <div>
-     <p class="eyebrow canva-text">THE LITTLE FOOD LAB · INTERACTIVE DEMO</p>
-     <h1 id="page-title" class="canva-text">Food Attribute Classification Using a Multi-Scale CNN</h1>
-     <p class="subtitle canva-text">A playful look at multi-label food attributes, multi-scale features, and prediction history. 🌶️ 🥗 🍛</p>
-    </div>
-    <span class="header-badge canva-tag">🍽️ Multi-Scale CNN + DB Log</span>
-   </div>
-  </header>
-  <main>
-   <nav class="tabs canva-tabs" aria-label="App pages">
-    <button id="tab-classifier" class="tab active canva-button" type="button" aria-current="page" aria-controls="page-classifier"><i data-lucide="scan-search"></i>1. Attribute Classifier</button> <button id="tab-architecture" class="tab canva-button" type="button" aria-controls="page-architecture"><i data-lucide="layers-3"></i>2. Architecture &amp; DB Log</button>
-   </nav>
-   <div id="page-classifier">
-    <div class="section-intro">
-     <div>
-      <h2 class="canva-text">Live Attribute Classifier 🍲</h2>
-      <p class="canva-text">Pick a tasty sample or upload an image to explore the illustrative prediction flow.</p>
-     </div>
-     <span class="step canva-tag">01 / ANALYZE IMAGE</span>
-    </div>
-    <div class="workspace">
-     <section class="panel canva-panel" aria-labelledby="input-heading">
-      <div class="panel-title">
-       <div class="icon-box" aria-hidden="true">📸</div>
-       <div>
-        <h2 id="input-heading" class="canva-text">Food Image Input</h2>
-        <p class="canva-text">Bring a dish to the table</p>
-       </div>
-      </div>
-      <label class="field-label" for="image-file">Upload food image</label> <label id="dropzone" class="dropzone canva-input" for="image-file" tabindex="0"><i data-lucide="cloud-upload"></i><strong>Click to browse or drag &amp; drop</strong><span>JPG, PNG or WebP · up to 10 MB</span></label> <input id="image-file" type="file" accept="image/jpeg,image/png,image/webp">
-      <div class="or-row canva-divider">OR TRY A QUICK SAMPLE</div>
-      <div class="samples" aria-label="Quick samples">
-       <button class="sample-btn active canva-button" type="button" data-sample="fried" aria-pressed="true">🌶️ Spicy Fried Snack</button> <button class="sample-btn canva-button" type="button" data-sample="curry" aria-pressed="false">🍛 Creamy Curry Bowl</button> <button class="sample-btn canva-button" type="button" data-sample="grilled" aria-pressed="false">🥗 Grilled Herb Plate</button> <button class="sample-btn nonfood canva-button" type="button" data-sample="nonfood" aria-pressed="false">🚗 Test Non-Food Image</button>
-      </div>
-      <div class="preview-label">
-       <span class="field-label">Image preview</span><span id="image-name">spicy-fried-dish.jpg</span>
-      </div>
-      <div class="preview canva-card">
-       <img id="food-preview" class="canva-image" src="https://images.pexels.com/photos/28559530/pexels-photo-28559530.jpeg" alt="Delicious golden fried tofu served with zesty dipping sauce on wooden tray." loading="lazy">
-       <div id="nonfood-preview" class="nonfood-preview" hidden aria-label="Non-food test illustration">
-        🚗<small>Not on the menu!</small>
-       </div>
-       <span id="preview-tag" class="preview-tag canva-tag">SAMPLE IMAGE</span>
-      </div>
-      <button id="predict-button" class="primary canva-button" type="button"><i data-lucide="sparkles"></i>Analyze Food Attributes</button>
-      <p class="microcopy canva-text">Illustrative scores only. Uploaded images are checked by filename keywords, not by a trained vision model.</p>
-     </section>
-     <section class="panel canva-panel" aria-labelledby="prediction-heading">
-      <div class="panel-title">
-       <div class="icon-box" aria-hidden="true">🧑‍🍳</div>
-       <div>
-        <h2 id="prediction-heading" class="canva-text">Attribute Predictions</h2>
-        <p class="canva-text">One dish can have more than one attribute</p>
-       </div>
-      </div>
-      <div id="results-empty" class="empty-state canva-card">
-       <span class="face" aria-hidden="true">🍽️</span>
-       <h3>Ready when you are!</h3>
-       <p>Choose an image and press Analyze Food Attributes to see what’s on the menu.</p>
-      </div>
-      <div id="results-alert" class="alert-card canva-card" hidden role="alert">
-       <span class="face" aria-hidden="true">🥕</span>
-       <h3>Not a Food Image Detected!</h3>
-       <p>This demo’s food check did not recognize the image as a dish. The Multi-Scale CNN concept only classifies food images. Please upload a food dish photo with a descriptive filename, such as <strong>curry-dish.jpg</strong>.</p>
-      </div>
-      <div id="results-valid" hidden>
-       <div class="threshold-box canva-panel">
-        <div class="threshold-head">
-         <label for="threshold">Detection threshold</label><output id="threshold-value" for="threshold">Threshold: 0.50</output>
-        </div>
-        <input id="threshold" class="canva-input" type="range" min="0" max="100" value="50" step="1">
-       </div>
-       <p class="model-note canva-text">🔎 Multi-scale idea: local spice and crust textures meet the overall plating context. Independent sigmoid outputs allow multiple attributes at once.</p>
-       <div class="results-head">
-        <h3 class="canva-text">Confidence by attribute</h3>
-        <span id="result-mode">ILLUSTRATIVE SCORES</span>
-       </div>
-       <div id="attribute-results" class="canva-list" aria-live="polite"></div>
-      </div>
-      <p id="prediction-status" class="notice canva-text" role="status">Choose a sample or upload an image to begin.</p>
-     </section>
-    </div>
-   </div>
-   <div id="page-architecture" hidden>
-    <div class="section-intro">
-     <div>
-      <h2 class="canva-text">Multi-Scale Pipeline &amp; Database Log 🧪</h2>
-      <p class="canva-text">Follow the project concept from a balanced dataset to a saved result.</p>
-     </div>
-     <span class="step canva-tag">02 / EXPLORE THE FLOW</span>
-    </div>
-    <section class="pipeline canva-section" aria-label="Five pipeline stages">
-     <div class="pipeline-card canva-card">
-      <span class="pipeline-emoji" aria-hidden="true">🧺</span><b>70 / 15 / 15 Data Split</b>
-      <p>Training, validation, and test sets keep evaluation organized.</p>
-     </div>
-     <div class="pipeline-card canva-card">
-      <span class="pipeline-emoji" aria-hidden="true">🧼</span><b>Preprocessing</b>
-      <p>Resize, normalize, and prepare food images for learning.</p>
-     </div>
-     <div class="pipeline-card canva-card">
-      <span class="pipeline-emoji" aria-hidden="true">🌶️</span><b>Multi-Scale CNN</b>
-      <p>1×1, 3×3, and 5×5 branches look at different feature scales.</p>
-     </div>
-     <div class="pipeline-card canva-card">
-      <span class="pipeline-emoji" aria-hidden="true">🥣</span><b>Fusion &amp; Sigmoid</b>
-      <p>Combine features and score each attribute independently.</p>
-     </div>
-     <div class="pipeline-card canva-card">
-      <span class="pipeline-emoji" aria-hidden="true">📒</span><b>Database Log</b>
-      <p>Record demo food results and rejected image alerts.</p>
-     </div>
-    </section>
-    <section class="panel canva-section" aria-labelledby="history-heading">
-     <div class="history-head">
-      <div class="panel-title">
-       <div class="icon-box" aria-hidden="true">📒</div>
-       <div>
-        <h2 id="history-heading" class="canva-text">Prediction History (Database Log)</h2>
-        <p class="canva-text">Saved runs.</p>
-       </div>
-      </div>
-      <div class="history-controls">
-       <label class="field-label" for="history-filter" style="position:absolute;clip:rect(0 0 0 0);width:1px;height:1px;overflow:hidden">Filter prediction status</label> <select id="history-filter" class="canva-dropdown"><option value="all">All</option><option value="food">Food Only</option><option value="rejected">Non-Food Alerts</option></select> <label class="field-label" for="history-search" style="position:absolute;clip:rect(0 0 0 0);width:1px;height:1px;overflow:hidden">Search prediction history</label> <input id="history-search" class="canva-input" type="search" placeholder="Search history…">
-      </div>
-     </div>
-     <div class="table-wrap canva-table">
-      <table>
-       <thead>
-        <tr>
-         <th scope="col">ID</th>
-         <th scope="col">Image Name</th>
-         <th scope="col">Status</th>
-         <th scope="col">Detected Attributes</th>
-         <th scope="col">Timestamp</th>
-        </tr>
-       </thead>
-       <tbody id="history-body">
-        <tr>
-         <td colspan="5" class="empty">Loading saved predictions…</td>
-        </tr>
-       </tbody>
-      </table>
-     </div>
-     <div class="history-foot">
-      <span id="record-count">Loading log…</span><span>Illustrative demo · filename-based food check</span>
-     </div>
-    </section>
-   </div>
-  </main>
-  <footer class="canva-footer">MADE FOR CURIOUS FOOD MINDS · ILLUSTRATIVE INFERENCE INTERFACE</footer>
-  <script src="/static/app.js" defer></script>
-   </body>
+ <header class="topbar canva-header">
+ <div class="top-inner">
+ <div class="mascot" aria-hidden="true"><img src="/static/icon.jpg" alt="Food Attribute Classification icon"></div>
+ <div>
+ <p class="eyebrow canva-text">THE LITTLE FOOD LAB &middot; INTERACTIVE DEMO</p>
+ <h1 id="page-title" class="canva-text">Food Attribute Classification Using a Multi-Scale CNN</h1>
+ <p class="subtitle canva-text">A playful look at multi-label food attributes, multi-scale features, and prediction history. &#127798;&#65039; &#129367; &#127858;</p>
+ </div>
+ <span class="header-badge canva-tag">&#127869;&#65039; Multi-Scale CNN + DB Log</span>
+ </div>
+ </header>
+ <main>
+ <nav class="tabs canva-tabs" aria-label="App pages">
+ <button id="tab-classifier" class="tab active canva-button" type="button" aria-current="page" aria-controls="page-classifier"><i data-lucide="scan-search"></i>1. Attribute Classifier</button> <button id="tab-architecture" class="tab canva-button" type="button" aria-controls="page-architecture"><i data-lucide="layers-3"></i>2. Architecture &amp; DB Log</button>
+ </nav>
+ <div id="page-classifier">
+ <div class="section-intro">
+ <div>
+ <h2 class="canva-text">Live Attribute Classifier &#127858;</h2>
+ <p class="canva-text">Pick a tasty sample or upload an image to explore the live prediction flow.</p>
+ </div>
+ <span class="step canva-tag">01 / ANALYZE IMAGE</span>
+ </div>
+ <div class="workspace">
+ <section class="panel canva-panel" aria-labelledby="input-heading">
+ <div class="panel-title">
+ <div class="icon-box" aria-hidden="true">&#128248;</div>
+ <div>
+ <h2 id="input-heading" class="canva-text">Food Image Input</h2>
+ <p class="canva-text">Bring a dish to the table</p>
+ </div>
+ </div>
+ <label class="field-label" for="image-file">Upload food image</label> <label id="dropzone" class="dropzone canva-input" for="image-file" tabindex="0"><i data-lucide="cloud-upload"></i><strong>Click to browse or drag &amp; drop</strong><span>JPG, PNG or WebP &middot; up to 10 MB</span></label> <input id="image-file" type="file" accept="image/jpeg,image/png,image/webp">
+ <div class="or-row canva-divider">OR TRY A QUICK SAMPLE</div>
+ <div class="samples" aria-label="Quick samples">
+ <button class="sample-btn active canva-button" type="button" data-sample="fried" aria-pressed="true">&#127798;&#65039; Spicy Fried Snack</button> <button class="sample-btn canva-button" type="button" data-sample="curry" aria-pressed="false">&#127858; Creamy Curry Bowl</button> <button class="sample-btn canva-button" type="button" data-sample="grilled" aria-pressed="false">&#129367; Grilled Herb Plate</button> <button class="sample-btn nonfood canva-button" type="button" data-sample="nonfood" aria-pressed="false">&#128663; Test Non-Food Image</button>
+ </div>
+ <div class="preview-label">
+ <span class="field-label">Image preview</span><span id="image-name">spicy-fried-dish.jpg</span>
+ </div>
+ <div class="preview canva-card">
+ <img id="food-preview" class="canva-image" src="https://images.pexels.com/photos/28559530/pexels-photo-28559530.jpeg" alt="Delicious golden fried tofu served with zesty dipping sauce on wooden tray." loading="lazy">
+ <div id="nonfood-preview" class="nonfood-preview" hidden aria-label="Non-food test illustration">
+ &#128663;<small>Not on the menu!</small>
+ </div>
+ <span id="preview-tag" class="preview-tag canva-tag">SAMPLE IMAGE</span>
+ </div>
+ <button id="predict-button" class="primary canva-button" type="button"><i data-lucide="sparkles"></i>Analyze Food Attributes</button>
+ <p class="microcopy canva-text">Live predictions run through POST /predict and save to SQLite.</p>
+ </section>
+ <section class="panel canva-panel" aria-labelledby="prediction-heading">
+ <div class="panel-title">
+ <div class="icon-box" aria-hidden="true">&#129489;&zwj;&#127859;</div>
+ <div>
+ <h2 id="prediction-heading" class="canva-text">Attribute Predictions</h2>
+ <p class="canva-text">One dish can have more than one attribute</p>
+ </div>
+ </div>
+ <div id="results-empty" class="empty-state canva-card">
+ <span class="face" aria-hidden="true">&#127869;&#65039;</span>
+ <h3>Ready when you are!</h3>
+ <p>Choose an image and press Analyze Food Attributes to see what&#39;s on the menu.</p>
+ </div>
+ <div id="results-alert" class="alert-card canva-card" hidden role="alert">
+ <span class="face" aria-hidden="true">&#129365;</span>
+ <h3>Not a Food Image Detected!</h3>
+ <p>This demo&#39;s food check did not recognize the image as a dish. The Multi-Scale CNN concept only classifies food images. Please upload a food dish photo with a descriptive filename, such as <strong>curry-dish.jpg</strong>.</p>
+ </div>
+ <div id="results-valid" hidden>
+ <div class="threshold-box canva-panel">
+ <div class="threshold-head">
+ <label for="threshold">Detection threshold</label><output id="threshold-value" for="threshold">Threshold: 0.50</output>
+ </div>
+ <input id="threshold" class="canva-input" type="range" min="0" max="100" value="50" step="1">
+ </div>
+ <p class="model-note canva-text">&#128269; Multi-scale idea: local spice and crust textures meet the overall plating context. Independent sigmoid outputs allow multiple attributes at once.</p>
+ <div class="results-head">
+ <h3 class="canva-text">Confidence by attribute</h3>
+ <span id="result-mode">MODEL SCORES</span>
+ </div>
+ <div id="attribute-results" class="canva-list" aria-live="polite"></div>
+ </div>
+ <p id="prediction-status" class="notice canva-text" role="status">Choose a sample or upload an image to begin.</p>
+ </section>
+ </div>
+ </div>
+ <div id="page-architecture" hidden>
+ <div class="section-intro">
+ <div>
+ <h2 class="canva-text">Multi-Scale Pipeline &amp; Database Log &#129514;</h2>
+ <p class="canva-text">Follow the project concept from a balanced dataset to a saved result.</p>
+ </div>
+ <span class="step canva-tag">02 / EXPLORE THE FLOW</span>
+ </div>
+ <section class="pipeline canva-section" aria-label="Five pipeline stages">
+ <div class="pipeline-card canva-card">
+ <span class="pipeline-emoji" aria-hidden="true">&#129530;</span><b>70 / 15 / 15 Data Split</b>
+ <p>Training, validation, and test sets keep evaluation organized.</p>
+ </div>
+ <div class="pipeline-card canva-card">
+ <span class="pipeline-emoji" aria-hidden="true">&#129532;</span><b>Preprocessing</b>
+ <p>Resize, normalize, and prepare food images for learning.</p>
+ </div>
+ <div class="pipeline-card canva-card">
+ <span class="pipeline-emoji" aria-hidden="true">&#127798;&#65039;</span><b>Multi-Scale CNN</b>
+ <p>1&times;1, 3&times;3, and 5&times;5 branches look at different feature scales.</p>
+ </div>
+ <div class="pipeline-card canva-card">
+ <span class="pipeline-emoji" aria-hidden="true">&#129379;</span><b>Fusion &amp; Sigmoid</b>
+ <p>Combine features and score each attribute independently.</p>
+ </div>
+ <div class="pipeline-card canva-card">
+ <span class="pipeline-emoji" aria-hidden="true">&#128210;</span><b>Database Log</b>
+ <p>Record food results and rejected image alerts.</p>
+ </div>
+ </section>
+ <section class="panel canva-section" aria-labelledby="history-heading">
+ <div class="history-head">
+ <div class="panel-title">
+ <div class="icon-box" aria-hidden="true">&#128210;</div>
+ <div>
+ <h2 id="history-heading" class="canva-text">Prediction History (Database Log)</h2>
+ <p class="canva-text">Saved runs.</p>
+ </div>
+ </div>
+ <div class="history-controls">
+ <label class="field-label" for="history-filter" style="position:absolute;clip:rect(0 0 0 0);width:1px;height:1px;overflow:hidden">Filter prediction status</label> <select id="history-filter" class="canva-dropdown"><option value="all">All</option><option value="food">Food Only</option><option value="rejected">Non-Food Alerts</option></select> <label class="field-label" for="history-search" style="position:absolute;clip:rect(0 0 0 0);width:1px;height:1px;overflow:hidden">Search prediction history</label> <input id="history-search" class="canva-input" type="search" placeholder="Search history&hellip;">
+ </div>
+ </div>
+ <div class="table-wrap canva-table">
+ <table>
+ <thead>
+ <tr>
+ <th scope="col">ID</th>
+ <th scope="col">Image Name</th>
+ <th scope="col">Status</th>
+ <th scope="col">Detected Attributes</th>
+ <th scope="col">Timestamp</th>
+ </tr>
+ </thead>
+ <tbody id="history-body">
+ <tr>
+ <td colspan="5" class="empty">Loading saved predictions&hellip;</td>
+ </tr>
+ </tbody>
+ </table>
+ </div>
+ <div class="history-foot">
+ <span id="record-count">Loading log&hellip;</span><span>FastAPI + SQLite inference log</span>
+ </div>
+ </section>
+ </div>
+ </main>
+ <footer class="canva-footer">MADE FOR CURIOUS FOOD MINDS &middot; MULTI-SCALE CNN INTERFACE</footer>
+ <script src="/static/app.js" defer></script>
+ </body>
 </html>

@@ -72,19 +72,26 @@ def get_transform() -> T.Compose:
         ]
     )
 
-
 @lru_cache(maxsize=1)
 def get_label_maps() -> Dict[str, List[str]]:
     """
     Load taxonomy labels from src/attribute_map.py if available,
-    otherwise fall back to placeholder lists until Member 1 finishes.
+    otherwise fall back to placeholder lists.
     """
     try:
         from src import attribute_map  # type: ignore
 
         dishes = getattr(attribute_map, "DISH_LABELS", DEFAULT_DISHES)
-        cuisines = getattr(attribute_map, "CUISINE_LABELS", DEFAULT_CUISINES)
-        flavours = getattr(attribute_map, "FLAVOUR_LABELS", DEFAULT_FLAVOURS)
+        cuisines = getattr(
+            attribute_map,
+            "CUISINES",
+            getattr(attribute_map, "CUISINE_LABELS", DEFAULT_CUISINES),
+        )
+        flavours = getattr(
+            attribute_map,
+            "FLAVOURS",
+            getattr(attribute_map, "FLAVOUR_LABELS", DEFAULT_FLAVOURS),
+        )
         return {
             "dishes": list(dishes),
             "cuisines": list(cuisines),

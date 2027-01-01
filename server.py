@@ -20,7 +20,7 @@ from src.attribute_map import CUISINES, FLAVOURS
 from src.model import FoodAttributeClassifier
 
 ROOT_DIR = Path(__file__).resolve().parent
-FRONTEND_DIR = ROOT_DIR / "frontend"
+FRONTEND_DIR = ROOT_DIR / "static"
 CHECKPOINTS_DIR = ROOT_DIR / "checkpoints"
 CONFIG_PATH = ROOT_DIR / "config.yaml"
 DB_PATH = ROOT_DIR / "predictions.db"
@@ -122,7 +122,10 @@ def try_load_model() -> None:
 
     model = FoodAttributeClassifier(cfg).to(DEVICE)
     state = torch.load(ckpt_path, map_location=DEVICE)
-    state_dict = state["state_dict"] if isinstance(state, dict) and "state_dict" in state else state
+    if isinstance(state, dict):
+        state_dict = state.get("model_state_dict") or state.get("state_dict") or state
+    else:
+        state_dict = state
     try:
         model.load_state_dict(state_dict, strict=True)
         CHECKPOINT_WARNING = None

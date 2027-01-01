@@ -1,54 +1,36 @@
-const attributes = ["Spicy", "Fried", "Savory", "Sweet", "Grilled", "Vegetarian"];
-const samples = {
+﻿const samples = {
   fried: {
     name: "spicy-fried-dish.jpg",
     image: "https://images.pexels.com/photos/28559530/pexels-photo-28559530.jpeg",
-    alt: "Delicious golden fried tofu served with zesty dipping sauce on wooden tray.",
-    scores: [91, 84, 88, 18, 42, 93]
+    alt: "Delicious golden fried tofu served with zesty dipping sauce on wooden tray."
   },
   curry: {
     name: "creamy-curry.jpg",
     image: "https://images.pexels.com/photos/11115801/pexels-photo-11115801.jpeg",
-    alt: "Top view of creamy Indian paneer curry with spices.",
-    scores: [57, 12, 94, 21, 8, 89]
+    alt: "Top view of creamy Indian paneer curry with spices."
   },
   grilled: {
     name: "grilled-platter.jpg",
     image: "https://images.pexels.com/photos/33451420/pexels-photo-33451420.jpeg",
-    alt: "Grilled barbecue platter with charred tomatoes, green peppers, and assorted meats.",
-    scores: [48, 18, 96, 9, 95, 13]
+    alt: "Grilled barbecue platter with charred tomatoes, green peppers, and assorted meats."
   }
 };
 
-const foodPattern = /(food|dish|meal|curry|pizza|burger|snack|fruit|spice|chili|chilli|bowl|plate|pasta|salad|bread|rice|soup|cake|dessert|vegetable|veggie|tofu|chicken|fish|grill|fried|sandwich|taco|noodle|sushi|steak|egg|cheese|herb|cookie|salmon|shrimp|apple|banana|berry|tomato|potato|bean|lentil|breakfast|lunch|dinner)/i;
-const nonFoodPattern = /(non.?food|car|selfie|landscape|portrait|vehicle|mountain|building|random|object|dog|cat|street|flower|computer|phone)/i;
-
-const STORAGE_KEY = "food_attribute_predictions_v1";
 const $ = id => document.getElementById(id);
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;"
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 }[ch]));
 
 let current = "fried";
+let uploadedFile = null;
 let uploadedName = "";
 let objectUrl = null;
 let backendRecords = [];
-let loaded = false;
+let latestCuisine = [];
+let latestFlavour = [];
 let analyzed = false;
 
-function isFood() {
-  return current !== "nonfood" && (current !== "upload" || (!nonFoodPattern.test(uploadedName) && foodPattern.test(uploadedName)));
-}
-
-function scores() {
-  return current === "upload" ? [63, 37, 78, 24, 46, 52] : samples[current].scores;
-}
-
-function threshold() {
+function thresholdPct() {
   return Number($("threshold").value);
 }
 
@@ -58,31 +40,40 @@ function setStatus(text, type = "") {
 }
 
 function renderAttributes() {
-  if (!analyzed || !isFood()) return;
-  const t = threshold();
+  if (!analyzed || current === "nonfood") return;
+  const t = thresholdPct();
   $("threshold-value").textContent = "Threshold: " + (t / 100).toFixed(2);
-  $("attribute-results").innerHTML = attributes.map((name, i) => {
-    const score = scores()[i];
-    const active = score >= t;
-    return `<div class="attribute ${active ? "" : "below"}"><div class="attribute-top"><span class="attribute-name">${["🌶️", "🍤", "🍲", "🍯", "🔥", "🥬"][i]} ${name}</span><span class="attribute-score"><span class="detected ${active ? "" : "off"}">${active ? "Detected" : "Below threshold"}</span>${score}%</span></div><div class="track" role="meter" aria-label="${name} confidence" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${score}"><div class="fill" style="width:${score}%"></div></div></div>`;
+  $("result-mode").textContent = "MODEL SCORES";
+
+  const items = [
+    ...latestCuisine.map(x => ({ group: "Cuisine", label: x.label, score: Number(x.score) })),
+    ...latestFlavour.map(x => ({ group: "Flavour", label: x.label, score: Number(x.score) }))
+  ];
+
+  $("attribute-results").innerHTML = items.map(item => {
+    const active = item.score >= t;
+    return `<div class="attribute ${active ? "" : "below"}"><div class="attribute-top"><span class="attribute-name">${escapeHtml(item.group)}: ${escapeHtml(item.label)}</span><span class="attribute-score"><span class="detected ${active ? "" : "off"}">${active ? "Detected" : "Below threshold"}</span>${item.score.toFixed(1)}%</span></div><div class="track" role="meter" aria-label="${escapeHtml(item.label)} confidence" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${item.score}"><div class="fill" style="width:${Math.min(100, Math.max(0, item.score))}%"></div></div></div>`;
   }).join("");
 }
 
 function showResult() {
+  const isNonFood = current === "nonfood";
   $("results-empty").hidden = analyzed;
-  $("results-alert").hidden = !analyzed || isFood();
-  $("results-valid").hidden = !analyzed || !isFood();
-  if (analyzed && isFood()) renderAttributes();
+  $("results-alert").hidden = !analyzed || !isNonFood;
+  $("results-valid").hidden = !analyzed || isNonFood;
+  if (analyzed && !isNonFood) renderAttributes();
 }
 
 function resetResult() {
   analyzed = false;
+  latestCuisine = [];
+  latestFlavour = [];
   showResult();
-  setStatus("Selection ready. Analyze to see a demo result.");
 }
 
 function selectSample(key) {
   current = key;
+  uploadedFile = null;
   uploadedName = "";
   if (objectUrl) {
     URL.revokeObjectURL(objectUrl);
@@ -103,6 +94,7 @@ function selectSample(key) {
     btn.setAttribute("aria-pressed", String(active));
   });
   resetResult();
+  setStatus(key === "nonfood" ? "Non-food test selected." : "Upload a local food image to run /predict.");
 }
 
 function handleFile(file) {
@@ -114,6 +106,7 @@ function handleFile(file) {
   if (objectUrl) URL.revokeObjectURL(objectUrl);
   objectUrl = URL.createObjectURL(file);
   current = "upload";
+  uploadedFile = file;
   uploadedName = file.name;
   $("food-preview").src = objectUrl;
   $("food-preview").alt = "Uploaded image preview: " + file.name;
@@ -126,93 +119,79 @@ function handleFile(file) {
     btn.setAttribute("aria-pressed", "false");
   });
   resetResult();
-}
-
-function isRejectedRecord(r) {
-  return String(r.detected_attributes || "").startsWith("Rejected:");
+  setStatus("Ready to analyze " + file.name + ".");
 }
 
 function renderHistory() {
-  if (!loaded) return;
   const q = $("history-search").value.trim().toLowerCase();
   const filter = $("history-filter").value;
-  const filtered = [...backendRecords]
-    .sort((a, b) => String(b.timestamp || "").localeCompare(String(a.timestamp || "")))
-    .filter(r => {
-      const rejected = isRejectedRecord(r);
-      return (filter === "all" || (filter === "rejected" && rejected) || (filter === "food" && !rejected)) &&
-        [r.prediction_id, r.image_name, r.detected_attributes].some(v => String(v || "").toLowerCase().includes(q));
-    });
-  $("record-count").textContent = `${backendRecords.length} saved prediction${backendRecords.length === 1 ? "" : "s"}${backendRecords.length >= 900 ? " · nearing 999-record limit" : ""}`;
+  const filtered = backendRecords.filter(r => {
+    const status = String(r.status || "food").toLowerCase();
+    const rejected = status === "rejected";
+    return (filter === "all" || (filter === "rejected" && rejected) || (filter === "food" && !rejected)) &&
+      [r.prediction_id, r.image_name, r.detected_attributes].some(v => String(v || "").toLowerCase().includes(q));
+  });
+
+  $("record-count").textContent = `${backendRecords.length} saved prediction${backendRecords.length === 1 ? "" : "s"}`;
   if (!filtered.length) {
-    $("history-body").innerHTML = '<tr><td colspan="5" class="empty">No matching predictions yet. Analyze an image to add a log entry.</td></tr>';
+    $("history-body").innerHTML = '<tr><td colspan="5" class="empty">No matching predictions yet. Upload and analyze an image.</td></tr>';
     return;
   }
   $("history-body").innerHTML = filtered.map(r => {
-    const rejected = isRejectedRecord(r);
+    const rejected = String(r.status || "").toLowerCase() === "rejected";
     const time = r.timestamp ? new Date(r.timestamp) : null;
-    return `<tr data-record-id="${escapeHtml(r.__backendId)}"><td>${escapeHtml(r.prediction_id)}</td><td>${escapeHtml(r.image_name)}</td><td><span class="status-pill ${rejected ? "rejected" : ""}">${rejected ? "Rejected" : "Food"}</span></td><td>${rejected ? "—" : escapeHtml(r.detected_attributes || "None above threshold")}</td><td>${escapeHtml(time && !isNaN(time) ? time.toLocaleString() : "—")}</td></tr>`;
+    return `<tr><td>${escapeHtml(r.prediction_id)}</td><td>${escapeHtml(r.image_name)}</td><td><span class="status-pill ${rejected ? "rejected" : ""}">${rejected ? "Rejected" : "Food"}</span></td><td>${escapeHtml(r.detected_attributes || "None above threshold")}</td><td>${escapeHtml(time && !isNaN(time) ? time.toLocaleString() : "—")}</td></tr>`;
   }).join("");
 }
 
-function initializeData() {
+async function loadHistory() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    backendRecords = raw ? JSON.parse(raw) : [];
-    loaded = true;
+    const res = await fetch("/history");
+    if (!res.ok) throw new Error("History request failed");
+    const data = await res.json();
+    backendRecords = Array.isArray(data.records) ? data.records : [];
     renderHistory();
   } catch (e) {
-    backendRecords = [];
-    loaded = true;
-    renderHistory();
+    $("history-body").innerHTML = '<tr><td colspan="5" class="empty">Could not load database history.</td></tr>';
   }
-}
-
-async function saveRecord(record) {
-  // Uses Canva Data SDK if running inside Canva, otherwise falls back to browser localStorage
-  if (window.dataSdk && typeof window.dataSdk.create === "function") {
-    return await window.dataSdk.create(record);
-  }
-  record.__backendId = "local-" + Date.now();
-  backendRecords.push(record);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(backendRecords));
-  renderHistory();
-  return { isOk: true };
 }
 
 async function predict(event) {
-  analyzed = true;
-  showResult();
-  const food = isFood();
-  if (backendRecords.length >= 999) {
-    setStatus("The prediction log has reached its 999-record limit.", "error");
+  if (current === "nonfood") {
+    analyzed = true;
+    showResult();
+    setStatus("Non-food sample selected (not sent to /predict).", "error");
     return;
   }
-  const values = food ? scores() : [];
-  const detected = food ? attributes.filter((_, i) => values[i] >= threshold()) : [];
-  const record = {
-    prediction_id: "PR-" + Date.now().toString(36).toUpperCase(),
-    image_name: current === "upload" ? uploadedName : current === "nonfood" ? "non-food-test-image.jpg" : samples[current].name,
-    detected_attributes: food ? (detected.join(", ") || "None above threshold") : "Rejected: non-food image",
-    top_score: food ? Math.max(...values) : 0,
-    timestamp: new Date().toISOString()
-  };
+  if (!uploadedFile) {
+    setStatus("Upload a local JPG, PNG, or WebP image first so it can be sent to POST /predict.", "error");
+    return;
+  }
+
   const button = event.currentTarget;
   button.disabled = true;
-  button.innerHTML = '<i data-lucide="loader-circle"></i>Saving to log…';
+  button.innerHTML = '<i data-lucide="loader-circle"></i>Analyzing…';
   lucide.createIcons();
+
   try {
-    const result = await saveRecord(record);
-    if (!result.isOk) {
-      setStatus("Could not confirm the save. Check the log before trying again.", "error");
-    } else {
-      setStatus(
-        food ? "Illustrative food result saved to the database log." : "Non-food image rejected and alert saved to the database log.",
-        "success"
-      );
+    const form = new FormData();
+    form.append("file", uploadedFile, uploadedName);
+    form.append("threshold", String(thresholdPct() / 100));
+
+    const res = await fetch("/predict", { method: "POST", body: form });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.detail || "Prediction failed");
     }
-  } catch (e) {
-    setStatus("Could not confirm the save. Check the log before trying again.", "error");
+
+    latestCuisine = Array.isArray(data.cuisine) ? data.cuisine : [];
+    latestFlavour = Array.isArray(data.flavour) ? data.flavour : [];
+    analyzed = true;
+    showResult();
+    await loadHistory();
+    setStatus("Saved real model prediction to predictions.db.", "success");
+  } catch (err) {
+    setStatus(err.message || "Prediction request failed.", "error");
   } finally {
     button.disabled = false;
     button.innerHTML = '<i data-lucide="sparkles"></i>Analyze Food Attributes';
@@ -230,6 +209,7 @@ function switchPage(page) {
     if (active) tab.setAttribute("aria-current", "page");
     else tab.removeAttribute("aria-current");
   }
+  if (!classifier) loadHistory();
 }
 
 $("tab-classifier").addEventListener("click", () => switchPage("classifier"));
@@ -257,4 +237,4 @@ $("history-filter").addEventListener("change", renderHistory);
 $("predict-button").addEventListener("click", predict);
 
 lucide.createIcons();
-initializeData();
+loadHistory();
