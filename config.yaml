@@ -14,7 +14,7 @@ training:
   checkpoint_dir: ./checkpoints
 model:
   backbone: resnet50
-  pretrained: true
+  pretrained: false
   dropout: 0.3
   multi_scale:
     enabled: true

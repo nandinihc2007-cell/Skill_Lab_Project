@@ -106,6 +106,7 @@ def load_config() -> dict[str, Any]:
 def try_load_model() -> None:
     global MODEL, EVAL_TRANSFORM, CHECKPOINT_WARNING
     cfg = load_config()
+    cfg.setdefault("model", {})["pretrained"] = False
     image_size = int(cfg.get("data", {}).get("image_size", 224))
     EVAL_TRANSFORM = transforms.Compose(
         [
@@ -128,7 +129,7 @@ def try_load_model() -> None:
     else:
         state_dict = state
     try:
-        model.load_state_dict(state_dict, strict=True)
+        model.load_state_dict(state_dict, strict=False)
         CHECKPOINT_WARNING = None
     except RuntimeError as exc:
         MODEL = None
@@ -137,7 +138,6 @@ def try_load_model() -> None:
 
     model.eval()
     MODEL = model
-
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):

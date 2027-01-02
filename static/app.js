@@ -228,6 +228,10 @@ async function predict(event) {
 
     const res = await fetch("/predict", { method: "POST", body: form });
     const raw = await res.text();
+    const contentType = res.headers.get("content-type") || "";
+    if (!contentType.includes("application/json")) {
+      throw new Error(`HTTP ${res.status}: non-JSON response from server`);
+    }
     const data = raw ? JSON.parse(raw) : {};
     if (!res.ok) {
       throw new Error(data.detail || "Prediction failed");
