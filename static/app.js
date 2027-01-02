@@ -29,6 +29,7 @@ let backendRecords = [];
 let latestCuisine = [];
 let latestFlavour = [];
 let analyzed = false;
+let rejectedResult = false;
 
 function thresholdPct() {
   return Number($("threshold").value);
@@ -40,7 +41,7 @@ function setStatus(text, type = "") {
 }
 
 function renderAttributes() {
-  if (!analyzed || current === "nonfood") return;
+  if (!analyzed || current === "nonfood" || rejectedResult) return;
   const t = thresholdPct();
   $("threshold-value").textContent = "Threshold: " + (t / 100).toFixed(2);
   $("result-mode").textContent = "MODEL SCORES";
@@ -57,7 +58,7 @@ function renderAttributes() {
 }
 
 function showResult() {
-  const isNonFood = current === "nonfood";
+  const isNonFood = current === "nonfood" || rejectedResult;
   $("results-empty").hidden = analyzed;
   $("results-alert").hidden = !analyzed || !isNonFood;
   $("results-valid").hidden = !analyzed || isNonFood;
@@ -66,26 +67,32 @@ function showResult() {
 
 function resetResult() {
   analyzed = false;
+  rejectedResult = false;
   latestCuisine = [];
   latestFlavour = [];
   showResult();
 }
-
 function selectSample(key) {
   current = key;
-  uploadedFile = null;
-  uploadedName = "";
+  const item = samples[key];
+
   if (objectUrl) {
     URL.revokeObjectURL(objectUrl);
     objectUrl = null;
   }
-  const item = samples[key];
+
   $("food-preview").hidden = key === "nonfood";
   $("nonfood-preview").hidden = key !== "nonfood";
+
   if (item) {
     $("food-preview").src = item.image;
     $("food-preview").alt = item.alt;
+    loadSampleFile(key, item);
+  } else {
+    uploadedFile = null;
+    uploadedName = "";
   }
+
   $("image-name").textContent = item ? item.name : "non-food-test-image.jpg";
   $("preview-tag").textContent = key === "nonfood" ? "NON-FOOD TEST" : "SAMPLE IMAGE";
   document.querySelectorAll(".sample-btn").forEach(btn => {
@@ -94,7 +101,25 @@ function selectSample(key) {
     btn.setAttribute("aria-pressed", String(active));
   });
   resetResult();
-  setStatus(key === "nonfood" ? "Non-food test selected." : "Upload a local food image to run /predict.");
+  setStatus(key === "nonfood" ? "Non-food test selected." : "Loading sample image…");
+}
+async function loadSampleFile(key, item) {
+  uploadedFile = null;
+  uploadedName = item.name;
+  setStatus("Loading sample image…");
+  try {
+    const res = await fetch(item.image, { mode: "cors" });
+    if (!res.ok) throw new Error("Sample fetch failed");
+    const blob = await res.blob();
+    if (current !== key) return;
+    const mime = blob.type && blob.type.startsWith("image/") ? blob.type : "image/jpeg";
+    uploadedFile = new File([blob], item.name, { type: mime });
+    setStatus("Sample ready. Click Analyze Food Attributes.");
+  } catch {
+    if (current !== key) return;
+    uploadedFile = null;
+    setStatus("Sample image blocked by browser/CORS; upload a local JPG, PNG, or WebP to run /predict.", "error");
+  }
 }
 
 function handleFile(file) {
@@ -158,6 +183,7 @@ async function loadHistory() {
 
 async function predict(event) {
   if (current === "nonfood") {
+    rejectedResult = true;
     analyzed = true;
     showResult();
     setStatus("Non-food sample selected (not sent to /predict).", "error");
@@ -184,12 +210,19 @@ async function predict(event) {
       throw new Error(data.detail || "Prediction failed");
     }
 
-    latestCuisine = Array.isArray(data.cuisine) ? data.cuisine : [];
-    latestFlavour = Array.isArray(data.flavour) ? data.flavour : [];
+    const isRejected = data.is_food === false || String(data.record?.status || "").toLowerCase() === "rejected";
+    rejectedResult = isRejected;
+    latestCuisine = isRejected ? [] : (Array.isArray(data.cuisine) ? data.cuisine : []);
+    latestFlavour = isRejected ? [] : (Array.isArray(data.flavour) ? data.flavour : []);
     analyzed = true;
     showResult();
     await loadHistory();
-    setStatus("Saved real model prediction to predictions.db.", "success");
+    setStatus(
+      isRejected
+        ? (data.reason || "Rejected as non-food")
+        : "Saved real model prediction",
+      isRejected ? "error" : "success"
+    );
   } catch (err) {
     setStatus(err.message || "Prediction request failed.", "error");
   } finally {
