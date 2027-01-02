@@ -24,6 +24,7 @@ const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({
 let current = "fried";
 let uploadedFile = null;
 let uploadedName = "";
+let sampleLoadPromise = null;
 let objectUrl = null;
 let backendRecords = [];
 let latestCuisine = [];
@@ -103,23 +104,40 @@ function selectSample(key) {
   resetResult();
   setStatus(key === "nonfood" ? "Non-food test selected." : "Loading sample image…");
 }
-async function loadSampleFile(key, item) {
+
+function loadSampleFile(key, item) {
   uploadedFile = null;
   uploadedName = item.name;
   setStatus("Loading sample image…");
-  try {
-    const res = await fetch(item.image, { mode: "cors" });
-    if (!res.ok) throw new Error("Sample fetch failed");
-    const blob = await res.blob();
-    if (current !== key) return;
-    const mime = blob.type && blob.type.startsWith("image/") ? blob.type : "image/jpeg";
-    uploadedFile = new File([blob], item.name, { type: mime });
-    setStatus("Sample ready. Click Analyze Food Attributes.");
-  } catch {
-    if (current !== key) return;
-    uploadedFile = null;
-    setStatus("Sample image blocked by browser/CORS; upload a local JPG, PNG, or WebP to run /predict.", "error");
-  }
+
+  const task = (async () => {
+    try {
+      const res = await fetch(item.image, { mode: "cors", cache: "no-store" });
+      if (!res.ok) throw new Error("Sample fetch failed");
+      const blob = await res.blob();
+      if (current !== key) return;
+      const mime = blob.type && blob.type.startsWith("image/") ? blob.type : "image/jpeg";
+      uploadedFile = new File([blob], item.name, { type: mime });
+      setStatus("Sample ready. Click Analyze Food Attributes.");
+    } catch {
+      try {
+        const res = await fetch("/static/icon.jpg", { cache: "no-store" });
+        if (!res.ok) throw new Error("Fallback fetch failed");
+        const blob = await res.blob();
+        if (current !== key) return;
+        const mime = blob.type && blob.type.startsWith("image/") ? blob.type : "image/jpeg";
+        uploadedFile = new File([blob], item.name, { type: mime });
+        setStatus("Using fallback sample image. Ready to analyze.");
+      } catch {
+        if (current !== key) return;
+        uploadedFile = null;
+        setStatus("Could not load sample image; upload a local JPG, PNG, or WebP to run /predict.", "error");
+      }
+    }
+  })();
+
+  sampleLoadPromise = task;
+  return task;
 }
 
 function handleFile(file) {
@@ -130,6 +148,7 @@ function handleFile(file) {
   }
   if (objectUrl) URL.revokeObjectURL(objectUrl);
   objectUrl = URL.createObjectURL(file);
+  sampleLoadPromise = null;
   current = "upload";
   uploadedFile = file;
   uploadedName = file.name;
@@ -168,7 +187,7 @@ function renderHistory() {
     return `<tr><td>${escapeHtml(r.prediction_id)}</td><td>${escapeHtml(r.image_name)}</td><td><span class="status-pill ${rejected ? "rejected" : ""}">${rejected ? "Rejected" : "Food"}</span></td><td>${escapeHtml(r.detected_attributes || "None above threshold")}</td><td>${escapeHtml(time && !isNaN(time) ? time.toLocaleString() : "—")}</td></tr>`;
   }).join("");
 }
-
+selectSample("fried");
 async function loadHistory() {
   try {
     const res = await fetch("/history");
@@ -188,6 +207,9 @@ async function predict(event) {
     showResult();
     setStatus("Non-food sample selected (not sent to /predict).", "error");
     return;
+  }
+  if (!uploadedFile && sampleLoadPromise) {
+  await sampleLoadPromise;
   }
   if (!uploadedFile) {
     setStatus("Upload a local JPG, PNG, or WebP image first so it can be sent to POST /predict.", "error");
