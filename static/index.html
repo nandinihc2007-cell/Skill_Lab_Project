@@ -101,7 +101,41 @@
  .preview{height:340px}
  .preview img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;object-position:center;display:block;position:static}
  </style>
- </head>
+ <style id="history-scroll-fix">
+.table-wrap {
+  max-height: 480px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 1px solid var(--line, #e5e7eb);
+  border-radius: 12px;
+}
+.table-wrap .table-wrap,
+.table-wrap [style*="overflow"] {
+  max-height: none !important;
+  overflow: visible !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+.table-wrap table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin: 0;
+}
+.table-wrap th,
+.table-wrap td {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.table-wrap thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface, #fff);
+  box-shadow: inset 0 -1px 0 var(--line, #e5e7eb);
+}
+</style>
+</head>
  <body>
  <header class="topbar canva-header">
  <div class="top-inner">
@@ -169,7 +203,7 @@
  <div id="results-alert" class="alert-card canva-card" hidden role="alert">
  <span class="face" aria-hidden="true">&#129365;</span>
  <h3>Not a Food Image Detected!</h3>
- <p>This demo&#39;s food check did not recognize the image as a dish. The Multi-Scale CNN concept only classifies food images. Please upload a food dish photo with a descriptive filename, such as <strong>curry-dish.jpg</strong>.</p>
+ <p>This food check did not recognize the image as a dish. The Multi-Scale CNN concept only classifies food images. Please upload a food dish photo with a descriptive filename, such as <strong>curry-dish.jpg</strong>.</p>
  </div>
  <div id="results-valid" hidden>
  <div class="threshold-box canva-panel">
@@ -232,7 +266,7 @@
  <label class="field-label" for="history-filter" style="position:absolute;clip:rect(0 0 0 0);width:1px;height:1px;overflow:hidden">Filter prediction status</label> <select id="history-filter" class="canva-dropdown"><option value="all">All</option><option value="food">Food Only</option><option value="rejected">Non-Food Alerts</option></select> <label class="field-label" for="history-search" style="position:absolute;clip:rect(0 0 0 0);width:1px;height:1px;overflow:hidden">Search prediction history</label> <input id="history-search" class="canva-input" type="search" placeholder="Search history&hellip;">
  </div>
  </div>
- <div class="table-wrap canva-table">
+<div class="table-wrap canva-table">
  <table>
  <thead>
  <tr>

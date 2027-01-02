@@ -209,7 +209,7 @@ async function predict(event) {
     return;
   }
   if (!uploadedFile && sampleLoadPromise) {
-  await sampleLoadPromise;
+    await sampleLoadPromise;
   }
   if (!uploadedFile) {
     setStatus("Upload a local JPG, PNG, or WebP image first so it can be sent to POST /predict.", "error");
@@ -227,7 +227,8 @@ async function predict(event) {
     form.append("threshold", String(thresholdPct() / 100));
 
     const res = await fetch("/predict", { method: "POST", body: form });
-    const data = await res.json();
+    const raw = await res.text();
+    const data = raw ? JSON.parse(raw) : {};
     if (!res.ok) {
       throw new Error(data.detail || "Prediction failed");
     }
@@ -241,7 +242,7 @@ async function predict(event) {
     await loadHistory();
     setStatus(
       isRejected
-        ? (data.reason || "Rejected as non-food")
+        ? (data.reason || data.gate_reason || "Rejected as non-food")
         : "Saved real model prediction",
       isRejected ? "error" : "success"
     );

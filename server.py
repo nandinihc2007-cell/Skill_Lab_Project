@@ -1,5 +1,6 @@
 import io
 import json
+import math
 import sqlite3
 import uuid
 from contextlib import asynccontextmanager
@@ -179,11 +180,45 @@ def history(status: str = Query(default="all"), q: str = Query(default="")) -> d
     records = list_predictions(status=status, q=q)
     return {"records": records, "count": len(records)}
 
+def _calibrate_probs(logits: torch.Tensor, temperature: float = 1.5) -> list[float]:
+    scaled = logits / max(temperature, 1e-3)
+    return torch.softmax(scaled, dim=-1).detach().cpu().tolist()
+
+
+def _low_confidence_safeguard(
+    c_probs: list[float],
+    f_probs: list[float],
+    c_labels: list[str],
+    min_top_cuisine: float = 0.55,
+    min_margin: float = 0.15,
+    max_entropy: float = 0.80,
+) -> tuple[bool, str]:
+    if not c_probs or not f_probs:
+        return False, "Low Confidence / Unrecognized Dish: missing model outputs."
+
+    ranked = sorted(zip(c_labels, c_probs), key=lambda x: x[1], reverse=True)
+    top_label, top_prob = ranked[0]
+    second_prob = ranked[1][1] if len(ranked) > 1 else 0.0
+    margin = top_prob - second_prob
+
+    entropy = -sum(p * math.log(max(p, 1e-12)) for p in c_probs) / math.log(max(len(c_probs), 2))
+    top_flavour = max(f_probs)
+
+    if top_label.lower() == "other" and top_prob < 0.70:
+        return False, "Non-food or unrecognized dish."
+    if top_prob < min_top_cuisine and top_flavour < 0.60:
+        return False, "Low Confidence / Unrecognized Dish: weak cuisine and flavour scores."
+    if margin < min_margin and top_prob < 0.70:
+        return False, "Low Confidence / Unrecognized Dish: ambiguous cuisine probabilities."
+    if entropy > max_entropy:
+        return False, "Low Confidence / Unrecognized Dish: high prediction entropy."
+    return True, "ok"
+
 
 @app.post("/predict")
 async def predict(
     file: UploadFile = File(...),
-    threshold: float = Form(default=0.5),
+    threshold: float = Form(default=0.3),
 ) -> dict[str, Any]:
     if file.content_type not in ALLOWED_TYPES:
         raise HTTPException(status_code=400, detail="Unsupported image type. Use JPEG, PNG, or WebP.")
@@ -206,35 +241,50 @@ async def predict(
         )
 
     tensor = EVAL_TRANSFORM(image).unsqueeze(0).to(DEVICE)
+    temp_c = float(getattr(MODEL, "cuisine_temp", 1.5))
+    temp_f = float(getattr(MODEL, "flavour_temp", 1.5))
+
     with torch.inference_mode():
         c_logits, f_logits = MODEL(tensor)
-        c_probs = torch.softmax(c_logits, dim=1).squeeze(0).cpu().tolist()
-        f_probs = torch.softmax(f_logits, dim=1).squeeze(0).cpu().tolist()
+        c_probs = _calibrate_probs(c_logits.squeeze(0), temperature=temp_c)
+        f_probs = _calibrate_probs(f_logits.squeeze(0), temperature=temp_f)
+
+    is_food, gate_reason = _low_confidence_safeguard(c_probs, f_probs, CUISINES)
 
     cuisine_scores = [
-        {"label": name, "score": round(prob * 100, 1), "detected": prob >= threshold}
+        {"label": name, "score": round(prob * 100, 1), "detected": is_food and prob >= threshold}
         for name, prob in zip(CUISINES, c_probs)
     ]
     flavour_scores = [
-        {"label": name, "score": round(prob * 100, 1), "detected": prob >= threshold}
+        {"label": name, "score": round(prob * 100, 1), "detected": is_food and prob >= threshold}
         for name, prob in zip(FLAVOURS, f_probs)
     ]
 
     detected = [x["label"] for x in cuisine_scores if x["detected"]] + [
         x["label"] for x in flavour_scores if x["detected"]
     ]
+    if is_food and not detected:
+        top_cuisine = max(cuisine_scores, key=lambda x: x["score"])["label"]
+        top_flavour = max(flavour_scores, key=lambda x: x["score"])["label"]
+        detected = [top_cuisine, top_flavour]
+
     record = insert_prediction(
         {
             "prediction_id": f"PR-{uuid.uuid4().hex[:8].upper()}",
             "image_name": file.filename or "uploaded-image.jpg",
-            "status": "food",
-            "detected_attributes": ", ".join(detected) if detected else "None above threshold",
+            "status": "food" if is_food else "rejected",
+            "detected_attributes": ", ".join(detected) if is_food else "Low Confidence / Unrecognized Dish",
             "top_score": round(max(c_probs + f_probs) * 100.0, 1),
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
     )
-    return {"record": record, "cuisine": cuisine_scores, "flavour": flavour_scores}
-
+    return {
+        "record": record,
+        "cuisine": cuisine_scores,
+        "flavour": flavour_scores,
+        "is_food": is_food,
+        "gate_reason": gate_reason,
+    }
 
 if FRONTEND_DIR.exists():
     app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
